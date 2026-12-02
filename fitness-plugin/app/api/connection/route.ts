@@ -1,10 +1,18 @@
 import {getChatGPTUser} from '../../chatgpt-auth';
-import {connection,URL as SUPABASE_URL,KEY,rpc} from '../../../lib/fitness';
+import {connectionStatus,URL as SUPABASE_URL,KEY,rpc} from '../../../lib/fitness';
 import {z} from 'zod';
 import {saveConnection, deleteConnection} from '../../../db';
 export const dynamic='force-dynamic';
 const json=(data:unknown,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
-export async function GET(){const user=await getChatGPTUser();if(!user)return json({error:'Sign in required'},401);const c=await connection(user.userId);return json({connected:!!c&&Date.parse(c.expiresAt)>Date.now(),email:c?.email,expiresAt:c?.expiresAt})}
+export async function GET() {
+ const user = await getChatGPTUser();
+ if (!user) return json({error:'Sign in required'},401);
+ try {
+  return json(await connectionStatus(user.userId));
+ } catch {
+  return json({error:'Training connection status is temporarily unavailable'},503);
+ }
+}
 export async function POST(request:Request){
  const user=await getChatGPTUser();if(!user)return json({error:'Sign in required'},401);
  if(request.headers.get('origin')!==(process.env.FITNESS_BRIDGE_ORIGIN||new URL(request.url).origin))return json({error:'Invalid origin'},403);

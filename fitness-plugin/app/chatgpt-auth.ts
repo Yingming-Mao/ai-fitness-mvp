@@ -2,6 +2,9 @@ import { timingSafeEqual } from "node:crypto";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
+import { auth0Enabled, oauthConfig, subjectKey } from '../lib/oauth';
+import { webAuth } from '../lib/web-auth';
+
 export type ChatGPTUser = {
   userId: string;
   displayName: string;
@@ -20,6 +23,17 @@ const SIGN_OUT_PATH = "/signout-with-chatgpt";
 const CALLBACK_PATH = "/callback";
 
 export async function getChatGPTUser(): Promise<ChatGPTUser | null> {
+  if (auth0Enabled()) {
+    const profile = (await webAuth().getSession())?.user;
+    if (!profile?.sub) return null;
+    return {
+      userId: subjectKey(oauthConfig().issuer, profile.sub),
+      email: profile.email ?? '', displayName: profile.name ?? profile.email ?? profile.sub,
+      fullName: profile.name ?? null
+    };
+  }
+  // Existing installations omitted FITNESS_AUTH_MODE and used the trusted gateway.
+  if (process.env.FITNESS_AUTH_MODE && process.env.FITNESS_AUTH_MODE !== 'gateway') return null;
   const requestHeaders = await headers();
   const expected = process.env.FITNESS_TRUSTED_GATEWAY_SECRET;
   const supplied = requestHeaders.get("x-fitness-gateway-secret");
@@ -58,11 +72,13 @@ export async function requireChatGPTUser(
 
 export function chatGPTSignInPath(returnTo: string): string {
   const safeReturnTo = safeRelativeReturnPath(returnTo);
+  if (auth0Enabled()) return `/auth/login?returnTo=${encodeURIComponent(safeReturnTo)}`;
   return `${SIGN_IN_PATH}?return_to=${encodeURIComponent(safeReturnTo)}`;
 }
 
 export function chatGPTSignOutPath(returnTo = "/"): string {
   const safeReturnTo = safeRelativeReturnPath(returnTo);
+  if (auth0Enabled()) return `/auth/logout?returnTo=${encodeURIComponent(safeReturnTo)}`;
   return `${SIGN_OUT_PATH}?return_to=${encodeURIComponent(safeReturnTo)}`;
 }
 

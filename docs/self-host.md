@@ -16,7 +16,7 @@ node scripts/setup-sql.mjs > fitness-setup.sql
 
 在项目根目录运行 `cp .env.example .env.local`，填入项目的 `VITE_SUPABASE_URL` 和 **publishable key**。这些值会打包到浏览器，请仅使用客户端公开密钥。`VITE_FITNESS_BRIDGE_URL` 可以先留空。
 
-1. 在 Supabase 的 Authentication 中启用 Email 登录。网页使用邮件中的登录链接。与桥接共用时，可在邮件模板中同时保留 `{{ .ConfirmationURL }}` 链接和 `{{ .Token }}` 验证码。为站外用户发信须按项目配置 SMTP。[邮件模板](https://supabase.com/docs/guides/auth/auth-email-templates) · [SMTP 配置](https://supabase.com/docs/guides/auth/auth-smtp)
+1. 在 Supabase 的 Authentication 中启用 Email 登录。网页使用邮件中的登录链接。与桥接共用时，在邮件模板中保留 Supabase 的 `{{ .ConfirmationURL }}` 登录链接，以便按桥接授权页面的提示验证。为站外用户发信须按项目配置 SMTP。[邮件模板](https://supabase.com/docs/guides/auth/auth-email-templates) · [SMTP 配置](https://supabase.com/docs/guides/auth/auth-smtp)
 2. 运行 `npm ci` 和 `npm run dev`。把终端显示的本地应用地址加入 Supabase 的 Redirect URLs，例如 `http://localhost:5173/`。部署后把正式 HTTPS 地址设为 Site URL，同时加入 Redirect URLs。如果在子目录部署，包含子目录和末尾的 `/`。
 3. 打开应用，输入邮箱，点击收到的登录链接。新账号可以在「新建计划」里添加动作并保存，再点「开始训练」。输入实际次数，保存一组，在「记录」中核对。
 
