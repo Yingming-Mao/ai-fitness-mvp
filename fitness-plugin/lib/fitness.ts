@@ -13,14 +13,17 @@ export async function rpc(name: string, payload: unknown, bearer?: string) {
     headers: {apikey: KEY, 'Content-Type': 'application/json', ...(bearer ? {Authorization: `Bearer ${bearer}`} : {})},
     body: JSON.stringify(payload), signal: AbortSignal.timeout(20000), cache: 'no-store'
   });
-  const result = await response.json();
+  if (response.status >= 500) {
+    throw new Error('The training data service is unavailable. Check the Supabase project status and configured URL.');
+  }
   if (!response.ok) {
-    if (result?.message === 'Connection expired or revoked') {
+    const error = await response.json().catch(() => null);
+    if (error?.message === 'Connection expired or revoked') {
       throw new TrainingConnectionRevoked('The training connection expired or was replaced. Reconnect on the bridge.');
     }
     throw new Error('Fitness request rejected. Check authorization and plan fields.');
   }
-  return result;
+  return response.json();
 }
 
 export async function connectionStatus(userId: string) {

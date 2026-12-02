@@ -24,3 +24,15 @@
 .review-toggle{display:flex;align-items:center;gap:7px;color:#155e51;background:#e6f1eb;margin-top:14px}
 .demo-export textarea{display:block;width:100%;min-height:180px;margin:8px 0;padding:10px;font:inherit;border:1px solid #bdccc6;border-radius:6px}
 .demo-export{margin-top:15px}
+.demo-last{margin:0 0 22px;padding:0 0 12px;border-bottom:1px solid #cddbd6}
+.demo-last h2{margin:0 0 4px;font-size:19px}.demo-last>div>span{font-size:13px;color:#526660}
+.demo-last ul{list-style:none;padding:0;margin:8px 0 0}.demo-last li{display:flex;gap:6px 14px;justify-content:space-between;flex-wrap:wrap;font-size:14px;padding:4px 0;overflow-wrap:anywhere}
+.demo-plan-picker{display:block;margin-bottom:12px}.demo-plan-head h2,.demo-plan li b,.demo-session-head h3,.demo-last span{overflow-wrap:anywhere}
+.demo-plan .primary{margin-bottom:0}.demo-edit{display:flex;align-items:center;justify-content:center;gap:8px;background:transparent;color:#155e51;margin:2px auto 6px}
+.demo-editor .exercise-editor button,.demo-editor .demo-add button{display:inline-flex;align-items:center;gap:4px}
+.demo-add{padding:14px 0;border-top:1px solid #dce2e5}.demo-editor .primary{margin:10px 0 0}
+
+.demo-native{margin:0 0 18px;color:#36534b;font-size:14px;line-height:1.6}
+.demo-native summary{cursor:pointer;padding:8px 0;color:#155e51;font-weight:600}
+.demo-native p{margin:4px 0 8px}
+.demo-native a{color:#155e51;text-underline-offset:3px}

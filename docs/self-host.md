@@ -1,6 +1,6 @@
 # 部署自己的训练日志
 
-如果只想体验记录一组和导出复盘，打开[公开体验页](https://yingming-mao.github.io/ai-fitness-mvp/?demo=1)即可。下面的步骤会给你一份通过邮箱登录、数据存放在你自己 Supabase 项目里的训练日志。
+在同一台设备上保存自己的计划、记录每组和导出复盘，打开[免登录训练日志](https://yingming-mao.github.io/ai-fitness-mvp/?demo=1)即可。下面的步骤会给你一份通过邮箱登录、数据存放在你自己 Supabase 项目里的训练日志。
 
 ## 1. 初始化数据库
 

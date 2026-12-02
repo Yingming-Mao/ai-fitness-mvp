@@ -1,8 +1,9 @@
 import {useEffect, useState} from 'react';
-import {ArrowRight, Clipboard, Dumbbell, History, MonitorSmartphone} from 'lucide-react';
+import {ArrowRight, Clipboard, Dumbbell, History, MonitorSmartphone, Pencil} from 'lucide-react';
 import {AppUpdate} from './AppUpdate';
+import {DemoPlanEditor} from './DemoPlanEditor';
 import {WorkoutView} from './WorkoutView';
-import {demoKey, exercises, planTitle, readDemo, reviewText, setDetail, type DemoSession} from './demo';
+import {demoKey, legacyKey, examplePlan, readDemo, selectedPlan, reviewText, setDetail, timed, type DemoPlan, type DemoSession, type DemoState} from './demo';
 import './demo.css';
 
 const repo = 'https://github.com/Yingming-Mao/ai-fitness-mvp';
@@ -20,9 +21,9 @@ function SessionSummary({session}: {session: DemoSession}) {
     }
   }
   return <article className="demo-session">
-    <div className="demo-session-head"><h3>{planTitle}</h3><span>{session.id === 'example' ? '示例记录' : session.finished ? '已结束' : '进行中'}</span></div>
+    <div className="demo-session-head"><h3>{session.plan.title}</h3><span>{session.id === 'example' ? '示例记录' : session.finished ? '已结束' : '进行中'}</span></div>
     <p>{dateLabel(session.startedAt)} · {session.sets.length} 组</p>
-    {exercises.map(ex => {
+    {session.plan.exercises.map(ex => {
       const sets = session.sets.filter(set => set.exercise === ex.id);
       if (!sets.length) return null;
       return <div className="demo-record" key={ex.id}><b>{ex.name}</b>{sets.map((set, i) => <div key={i}>第 {i+1} 组 · {setDetail(set)}</div>)}</div>;
@@ -32,76 +33,97 @@ function SessionSummary({session}: {session: DemoSession}) {
   </article>;
 }
 
+function LastSession({session}: {session: DemoSession}) {
+  return <section className="demo-last" aria-label="上次训练"><div><h2>上次训练</h2><span>{dateLabel(session.startedAt)} · {session.plan.title}</span></div>
+    <ul>{session.plan.exercises.map(ex => {
+      const sets = session.sets.filter(set => set.exercise === ex.id);
+      if (!sets.length) return null;
+      return <li key={ex.id}><b>{ex.name}</b><span>{sets.length > 1 && `${sets.length} 组，末组 `}{setDetail(sets[sets.length - 1])}</span></li>;
+    })}</ul>
+  </section>;
+}
+
 export default function DemoApp() {
+  const [state, setState] = useState<DemoState | null>(null);
   const [notice, setNotice] = useState('');
   const [storageError, setStorageError] = useState(false);
-  const [sessions, setSessions] = useState<DemoSession[]>([]);
   const [tab, setTab] = useState<'plan' | 'history'>('plan');
+  const [editing, setEditing] = useState<DemoPlan | null>(null);
   const [index, setIndex] = useState(0);
-  const [weight, setWeight] = useState(exercises[0].weight);
-  const [reps, setReps] = useState(exercises[0].targetReps);
+  const [weight, setWeight] = useState(examplePlan.exercises[0].weight);
+  const [reps, setReps] = useState(examplePlan.exercises[0].targetReps);
   const [rpe, setRpe] = useState('');
-  const session = sessions.find(s => !s.finished);
-  const exercise = exercises[index];
+  const session = state?.sessions.find(s => !s.finished);
+  const plan = session?.plan ?? (state && selectedPlan(state)) ?? examplePlan;
+  const currentIndex = Math.min(index, plan.exercises.length - 1);
+  const exercise = plan.exercises[currentIndex];
 
   useEffect(() => {
     const restore = () => {
-      try {
-        setSessions(readDemo());
-        setStorageError(false);
-      } catch {
-        setStorageError(true);
-      }
+      try { setState(readDemo()); setStorageError(false); }
+      catch { setStorageError(true); }
     };
-    const changed = (event: StorageEvent) => { if (event.key === demoKey || event.key === null) restore(); };
+    const changed = (event: StorageEvent) => { if (event.key === demoKey || event.key === legacyKey || event.key === null) restore(); };
     restore();
     window.addEventListener('storage', changed);
     return () => window.removeEventListener('storage', changed);
   }, []);
-
   useEffect(() => {
-    setWeight(exercise.weight);
-    setReps(exercise.targetReps);
-    setRpe('');
-  }, [exercise, session?.id]);
+    setWeight(exercise.weight); setReps(exercise.targetReps); setRpe('');
+  }, [exercise.id, exercise.weight, exercise.targetReps, session?.id]);
 
-  function save(changes: (previous: DemoSession[]) => DemoSession[]) {
-    try {
-      const next = changes(readDemo());
+  async function save(changes: (previous: DemoState) => DemoState | null) {
+    const update = () => {
+      const current = readDemo();
+      const next = changes(current);
+      if (!next) { setState(current); setNotice('另一页更新了训练，请核对当前记录。'); return false; }
       localStorage.setItem(demoKey, JSON.stringify(next));
-      setSessions(next);
+      setState(next);
       return true;
-    } catch {
-      setNotice('浏览器无法保存体验记录，请检查网站存储空间或权限。');
-      return false;
-    }
+    };
+    try { return navigator.locks ? await navigator.locks.request(demoKey, update) : update(); }
+    catch { setNotice('浏览器无法保存，请检查网站存储空间或权限。'); return false; }
   }
-  function start() {
-    const started = save(rows => rows.some(s => !s.finished) ? rows : [
-      {id:crypto.randomUUID(), startedAt:new Date().toISOString(), finished:false, sets:[]}, ...rows,
-    ]);
+  async function savePlan(updated: DemoPlan) {
+    const saved = await save(current => {
+      const original = current.plans.find(item => item.id === editing?.id);
+      if (!original || JSON.stringify(original) !== JSON.stringify(editing) || current.sessions.some(s => !s.finished)) return null;
+      const plans = updated.id === original.id ? current.plans.map(item => item.id === updated.id ? updated : item) : [...current.plans, updated];
+      return {...current, plans, selectedId:updated.id};
+    });
+    if (saved) { setEditing(null); setNotice('计划已保存在当前浏览器。'); }
+    return saved;
+  }
+  async function start() {
+    const started = await save(current => {
+      if (current.sessions.some(s => !s.finished) || current.selectedId !== plan.id) return null;
+      const workout = {id:crypto.randomUUID(), startedAt:new Date().toISOString(), finished:false, sets:[], plan:selectedPlan(current)};
+      return {...current, sessions:[workout, ...current.sessions]};
+    });
     if (started) { setIndex(0); setNotice(''); }
   }
-  function addSet() {
-    if (!session) return;
-    const set = {exercise:exercise.id, weight:exercise.unit === 'bodyweight' ? null : weight, reps, rpe:rpe ? Number(rpe) : null, completedAt:new Date().toISOString()};
-    const saved = save(rows => rows.map(s => {
-      if (s.id !== session.id || s.finished || s.sets.filter(item => item.exercise === exercise.id).length >= exercise.targetSets) return s;
-      return {...s, sets:[...s.sets, set]};
-    }));
+  const exerciseSets = session?.sets.filter(set => set.exercise === exercise.id) ?? [];
+  const activeSet = exerciseSets.length+1;
+  async function addSet() {
+    if (!session || activeSet > exercise.targetSets) return;
+    const set = {exercise:exercise.id, weight:timed(exercise) ? null : weight, reps, rpe:rpe ? Number(rpe) : null, completedAt:new Date().toISOString()};
+    const saved = await save(current => {
+      const live = current.sessions.find(s => s.id === session.id && !s.finished);
+      if (!live || live.sets.filter(item => item.exercise === exercise.id).length !== exerciseSets.length) return null;
+      return {...current, sessions:current.sessions.map(s => s.id === live.id ? {...s, sets:[...s.sets, set]} : s)};
+    });
     if (saved) {
       setNotice('这一组已保存到当前浏览器。');
-      if (activeSet >= exercise.targetSets && index < exercises.length-1) setIndex(index+1);
+      if (activeSet === exercise.targetSets && currentIndex < plan.exercises.length-1) setIndex(currentIndex+1);
     }
   }
-  function finish() {
-    if (session && save(rows => rows.map(s => s.id === session.id ? {...s, finished:true} : s))) {
-      setTab('history');
-      setNotice('训练已结束。');
+  async function finish() {
+    if (session && await save(current => ({...current, sessions:current.sessions.map(s => s.id === session.id ? {...s, finished:true} : s)}))) {
+      setTab('history'); setNotice('训练已结束。');
     }
   }
-  const activeSet = (session?.sets.filter(set => set.exercise === exercise.id).length ?? 0)+1;
-  const previous = sessions.filter(s => s.finished).flatMap(s => s.sets.slice().reverse()).find(s => s.exercise === exercise.id && s.weight !== null);
+  const lastSession = state?.sessions.find(s => s.id !== 'example' && s.finished && s.sets.length > 0);
+  const previous = state?.sessions.filter(s => s.id !== 'example' && s.finished).flatMap(s => s.sets.slice().reverse()).find(s => s.exercise === exercise.id && s.weight !== null);
   const latest = previous && {weight_kg:previous.weight, reps:previous.reps, completed_at:previous.completedAt};
 
   return <main className="shell demo-shell">
@@ -111,17 +133,31 @@ export default function DemoApp() {
       <button className={tab === 'plan' ? 'selected' : ''} onClick={() => setTab('plan')}><Dumbbell size={17}/>计划</button>
       <button className={tab === 'history' ? 'selected' : ''} onClick={() => setTab('history')}><History size={17}/>记录</button>
     </nav>
-    {storageError ? <p role="alert">无法读取浏览器中的体验记录。请检查浏览器的网站存储权限，或换一个浏览器打开。</p> : tab === 'history' ? <section>
-      <h2>训练记录</h2>{sessions.map(row => <SessionSummary key={row.id} session={row}/>)}
-    </section> : session ? <WorkoutView plan={exercises} title={planTitle} index={index} onIndex={setIndex}
+    {storageError ? <p role="alert">无法读取浏览器中的体验记录。请检查浏览器的网站存储权限，或换一个浏览器打开。</p> : !state ? null : tab === 'history' ? <section>
+      <h2>训练记录</h2>
+      <details className="demo-native"><summary>如何让 ChatGPT 直接查训练？</summary>
+        <p>把云端训练账号关联到 ChatGPT 后，直接问「我上次推胸做了几次？」就能查询已同步的记录。这一页的免登录记录只保存在当前浏览器。</p>
+        <a href={`${repo}/blob/main/fitness-plugin/README.md`}>查看 ChatGPT 直连与授权步骤 ↗</a>
+      </details>
+      {state.sessions.map(row => <SessionSummary key={row.id} session={row}/>)}
+    </section> : session ? <WorkoutView plan={plan.exercises} title={plan.title} index={currentIndex} onIndex={setIndex}
       activeSet={activeSet} weight={weight} onWeight={setWeight} reps={reps} onReps={setReps} rpe={rpe} onRpe={setRpe}
-      completedIds={session.sets.map(s => s.exercise)} latest={latest} prescription={exercise} onSave={addSet} onFinish={finish} finishLabel="结束训练"/>
-    : <section className="demo-plan">
-      <div className="demo-plan-head"><span>示例计划</span><h2>{planTitle}</h2><p>3 个动作 · 6 组</p></div>
-      <ul>{exercises.map(ex => <li key={ex.id}><div><b>{ex.name}</b><small>{ex.muscle} · 休息 {ex.restSec} 秒</small></div>
-        <span>{ex.targetSets} 组 × {ex.targetReps} {ex.unit === 'bodyweight' ? '秒' : '次'}<small>{ex.unit === 'bodyweight' ? '自重' : ex.weight+' kg'}</small></span></li>)}</ul>
-      <button className="primary" onClick={start}>开始训练<ArrowRight size={18}/></button>
-    </section>}
+      completedIds={session.sets.map(s => s.exercise)} latest={latest} prescription={exercise} onSave={() => void addSet()} onFinish={() => void finish()} finishLabel="结束训练"/>
+    : <>
+      {lastSession && <LastSession session={lastSession}/>}
+      {state.plans.length > 1 && <label className="demo-plan-picker">选择计划<select aria-label="选择计划" value={state.selectedId} onChange={e => {
+        const selectedId = e.target.value;
+        void save(current => current.plans.some(p => p.id === selectedId) && !current.sessions.some(s => !s.finished) ? {...current, selectedId} : null);
+      }}>{state.plans.map(p => <option key={p.id} value={p.id}>{p.title}</option>)}</select></label>}
+      <section className="demo-plan">
+        <div className="demo-plan-head"><span>{plan.id === examplePlan.id ? '示例计划' : '我的计划'}</span><h2>{plan.title}</h2><p>{plan.exercises.length} 个动作 · {plan.exercises.reduce((count, ex) => count+ex.targetSets, 0)} 组</p></div>
+        <ul>{plan.exercises.map(ex => <li key={ex.id}><div><b>{ex.name}</b><small>{ex.muscle} · 休息 {ex.restSec} 秒</small></div>
+          <span>{ex.targetSets} 组 × {ex.targetReps} {timed(ex) ? '秒' : '次'}<small>{timed(ex) ? '自重' : `${ex.unit === 'per_dumbbell' ? '单只 ' : ''}${ex.weight} kg`}</small></span></li>)}</ul>
+        <button className="primary" onClick={() => void start()}>开始训练<ArrowRight size={18}/></button>
+        <button className="demo-edit" onClick={() => setEditing(plan)}><Pencil size={15}/>{plan.id === examplePlan.id ? '改成我的计划' : '编辑计划'}</button>
+      </section>
+    </>}
+    {editing && <DemoPlanEditor source={editing} onClose={() => setEditing(null)} onSave={savePlan}/>}
     <p aria-live="polite" className="notice">{notice}</p><AppUpdate/>
     {import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY && <footer><a href="./">返回账号登录</a></footer>}
   </main>;

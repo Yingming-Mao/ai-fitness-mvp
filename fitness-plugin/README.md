@@ -76,3 +76,7 @@ curl -fsS https://bridge.example.com/.well-known/oauth-protected-resource/mcp
 ## 已有受信网关的部署
 
 之前使用身份网关的实例可以设置 `FITNESS_AUTH_MODE=gateway` 并沿用原来的 SQLite 文件。未设置模式的旧配置仍走网关路径。网关负责浏览器登录、回调和每次 MCP 请求的客户端及用户认证，须剥离外部请求自带的身份头，重新设置经过验证的 `oai-authenticated-user-id`、`oai-authenticated-user-email` 及与桥接一致的随机 `x-fitness-gateway-secret`（至少 32 字符）。网关还需提供 `/signin-with-chatgpt` 和 `/signout-with-chatgpt`。切换至 Auth0 后，用户需以新身份重新关联一次。
+
+## 已关联但查询失败
+
+如果关联页面显示已绑定，但获取历史或动作目录时出现 `1016`，先在 Supabase Dashboard 检查桥接配置的项目是否在线，并核对 Supabase URL。项目暂停时，在控制台恢复原项目，等其健康后用同一个对话再查一次。只有服务返回连接码过期或撤销时，才需要重新关联。 [Supabase 项目暂停与恢复](https://supabase.com/docs/guides/platform/free-project-pausing) · [Cloudflare 1016](https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors/error-1016/)
