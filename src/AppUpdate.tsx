@@ -1,9 +1,10 @@
+import {isNative} from './nativeProfile';
 import {useEffect,useState} from 'react';
 import {RefreshCw} from 'lucide-react';
 export function AppUpdate(){
  const [available,setAvailable]=useState(false);
  useEffect(()=>{
-  if(!('serviceWorker' in navigator))return;
+  if(isNative || !('serviceWorker' in navigator))return;
   let alive=true;let registration:ServiceWorkerRegistration|undefined;
   const wasControlled=!!navigator.serviceWorker.controller;
   const changed=()=>{if(alive&&wasControlled)setAvailable(true)};

@@ -1,0 +1,10 @@
+.native-account .native-back{display:inline-flex;align-items:center;gap:6px;padding:12px 0;margin-bottom:12px;background:transparent}
+.native-account h2{font-size:18px}
+.native-account .panel{margin-top:18px}
+.native-account .panel label{display:block}
+.native-account textarea{width:100%;min-height:100px;margin:6px 0 14px;padding:12px;border:1px solid #d9dde5;border-radius:10px;color:inherit;font:inherit;background:white}
+.native-account .secondary{margin-top:10px;background:transparent;color:#354759}
+.native-account dt{font-weight:600;font-size:13px}
+.native-account dd,.native-host{overflow-wrap:anywhere}
+.native-account dd{margin:4px 0 14px}
+html.native .shell{padding-top:max(24px,calc(env(safe-area-inset-top) + 12px));padding-bottom:max(60px,calc(env(safe-area-inset-bottom) + 24px))}

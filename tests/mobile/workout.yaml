@@ -1,0 +1,30 @@
+appId: io.github.yingmingmao.aifitness
+name: Complete a workout and reopen the saved result
+---
+- launchApp:
+    clearState: true
+- assertVisible: "云端账号"
+- scrollUntilVisible:
+    element: "开始训练"
+    direction: DOWN
+- tapOn: "开始训练"
+- scrollUntilVisible:
+    element: "减少次数"
+    direction: DOWN
+- tapOn: "减少次数"
+- tapOn: "减少次数"
+- scrollUntilVisible:
+    element: "完成这一组"
+    direction: DOWN
+- tapOn: "完成这一组"
+- scrollUntilVisible:
+    element: "结束训练"
+    direction: DOWN
+- tapOn: "结束训练"
+- assertVisible: ".*20 kg × 8 次.*"
+- takeScreenshot: completed-workout
+- stopApp
+- launchApp
+- assertVisible: "上次训练"
+- assertVisible: ".*20 kg × 8 次.*"
+- takeScreenshot: reopened-workout

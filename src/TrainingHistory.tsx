@@ -1,3 +1,4 @@
+import {cloudKey} from './nativeProfile';
 import {useEffect,useRef,useState} from 'react';
 import {Plus,Pencil,Trash2,Undo2,X,Save} from 'lucide-react';
 import {supabase} from './supabase';
@@ -9,7 +10,7 @@ const local=(value:string)=>{const d=new Date(value);return new Date(d.getTime()
 export function TrainingHistory({user,onChanged}:{user:string;onChanged:()=>void}){
  const [sessions,setSessions]=useState<Session[]>([]),[catalog,setCatalog]=useState<Exercise[]>([]),[limit,setLimit]=useState(20),[more,setMore]=useState(false),[message,setMessage]=useState(''),[batch,setBatch]=useState(''),[busy,setBusy]=useState(false),[revision,setRevision]=useState(0);
  const [editor,setEditor]=useState<{session:Session|null;row:Row|null}|null>(null);
- useEffect(()=>{let alive=true;const key=`fitness:sessions:${user}`;try{setSessions(JSON.parse(localStorage.getItem(key)||'[]'))}catch{}
+ useEffect(()=>{let alive=true;const key=cloudKey(`fitness:sessions:${user}`);try{setSessions(JSON.parse(localStorage.getItem(key)||'[]'))}catch{}
   async function load(){if(!navigator.onLine){setMessage('离线浏览，补记和修改请联网');return}try{
    const [{data,error,count},ex]=await Promise.all([supabase!.from('workout_sessions').select('*,workout_sets(*)',{count:'exact'}).is('deleted_batch',null).order('started_at',{ascending:false}).range(0,limit-1),supabase!.from('exercises').select('*')]);if(!alive)return;if(error)throw error;
    const rows=(data||[]).map(s=>({...s,workout_sets:s.workout_sets.filter((r:Row&{deleted_batch:string|null})=>!r.deleted_batch)}));setSessions(rows);setCatalog(ex.data||[]);setMore((count||0)>limit);try{localStorage.setItem(key,JSON.stringify(rows))}catch{}

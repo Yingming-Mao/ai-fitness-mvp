@@ -1,3 +1,4 @@
+import {cloudKey} from './nativeProfile';
 import {useEffect,useState} from 'react';
 import {Bike,Footprints,Waves,Activity,Plus} from 'lucide-react';
 import {ManualActivity} from './ManualActivity';
@@ -9,7 +10,7 @@ export function ActivityHistory({user}:{user:string}){
  const [editing,setEditing]=useState(false),[revision,setRevision]=useState(0);
  const [rows,setRows]=useState<ActivityRecord[]>([]),[limit,setLimit]=useState(20),[more,setMore]=useState(false),[message,setMessage]=useState(''),[loading,setLoading]=useState(true);
  useEffect(()=>{
-  let alive=true;const key=`fitness:activities:${user}`;
+  let alive=true;const key=cloudKey(`fitness:activities:${user}`);
   try{const cache=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(cache))setRows(cache)}catch{}
   async function load(){
    if(!navigator.onLine){if(alive){setMessage('离线 · 显示本机缓存');setLoading(false)}return}

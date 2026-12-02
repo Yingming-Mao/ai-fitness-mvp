@@ -1,3 +1,4 @@
+import {isNative, openNativeMode} from './nativeProfile';
 import {useEffect, useState} from 'react';
 import {ArrowRight, Clipboard, Dumbbell, History, MonitorSmartphone, Pencil} from 'lucide-react';
 import {AppUpdate} from './AppUpdate';
@@ -82,7 +83,7 @@ export default function DemoApp() {
       return true;
     };
     try { return navigator.locks ? await navigator.locks.request(demoKey, update) : update(); }
-    catch { setNotice('浏览器无法保存，请检查网站存储空间或权限。'); return false; }
+    catch { setNotice(isNative ? '无法保存，请检查设备存储空间后重试。' : '浏览器无法保存，请检查网站存储空间或权限。'); return false; }
   }
   async function savePlan(updated: DemoPlan) {
     const saved = await save(current => {
@@ -91,7 +92,7 @@ export default function DemoApp() {
       const plans = updated.id === original.id ? current.plans.map(item => item.id === updated.id ? updated : item) : [...current.plans, updated];
       return {...current, plans, selectedId:updated.id};
     });
-    if (saved) { setEditing(null); setNotice('计划已保存在当前浏览器。'); }
+    if (saved) { setEditing(null); setNotice(isNative ? '计划已保存在本机。' : '计划已保存在当前浏览器。'); }
     return saved;
   }
   async function start() {
@@ -113,7 +114,7 @@ export default function DemoApp() {
       return {...current, sessions:current.sessions.map(s => s.id === live.id ? {...s, sets:[...s.sets, set]} : s)};
     });
     if (saved) {
-      setNotice('这一组已保存到当前浏览器。');
+      setNotice(isNative ? '这一组已保存到本机。' : '这一组已保存到当前浏览器。');
       if (activeSet === exercise.targetSets && currentIndex < plan.exercises.length-1) setIndex(currentIndex+1);
     }
   }
@@ -127,16 +128,16 @@ export default function DemoApp() {
   const latest = previous && {weight_kg:previous.weight, reps:previous.reps, completed_at:previous.completedAt};
 
   return <main className="shell demo-shell">
-    <header className="demo-header"><h1>训练日志</h1><a href={repo}>GitHub ↗</a></header>
-    <div className="demo-mode"><MonitorSmartphone size={17}/><span>免登录体验 · 记录仅存于当前浏览器</span></div>
+    <header className="demo-header"><h1>训练日志</h1>{isNative ? <button onClick={() => openNativeMode('cloud')}>云端账号</button> : <a href={repo}>GitHub ↗</a>}</header>
+    <div className="demo-mode"><MonitorSmartphone size={17}/><span>{isNative ? '本机训练 · 记录保存在此设备' : '免登录体验 · 记录仅存于当前浏览器'}</span></div>
     <nav className="tabs" aria-label="训练页面">
       <button className={tab === 'plan' ? 'selected' : ''} onClick={() => setTab('plan')}><Dumbbell size={17}/>计划</button>
       <button className={tab === 'history' ? 'selected' : ''} onClick={() => setTab('history')}><History size={17}/>记录</button>
     </nav>
-    {storageError ? <p role="alert">无法读取浏览器中的体验记录。请检查浏览器的网站存储权限，或换一个浏览器打开。</p> : !state ? null : tab === 'history' ? <section>
+    {storageError ? <p role="alert">{isNative ? '无法读取本机记录，请检查设备存储后重试。' : '无法读取浏览器中的体验记录。请检查浏览器的网站存储权限，或换一个浏览器打开。'}</p> : !state ? null : tab === 'history' ? <section>
       <h2>训练记录</h2>
       <details className="demo-native"><summary>如何让 ChatGPT 直接查训练？</summary>
-        <p>把云端训练账号关联到 ChatGPT 后，直接问「我上次推胸做了几次？」就能查询已同步的记录。这一页的免登录记录只保存在当前浏览器。</p>
+        <p>把云端训练账号关联到 ChatGPT 后，直接问「我上次推胸做了几次？」就能查询已同步的记录。{isNative ? '请从「云端账号」开始需要同步的训练。' : '这一页的免登录记录只保存在当前浏览器。'}</p>
         <a href={`${repo}/blob/main/fitness-plugin/README.md`}>查看 ChatGPT 直连与授权步骤 ↗</a>
       </details>
       {state.sessions.map(row => <SessionSummary key={row.id} session={row}/>)}
@@ -159,6 +160,6 @@ export default function DemoApp() {
     </>}
     {editing && <DemoPlanEditor source={editing} onClose={() => setEditing(null)} onSave={savePlan}/>}
     <p aria-live="polite" className="notice">{notice}</p><AppUpdate/>
-    {import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY && <footer><a href="./">返回账号登录</a></footer>}
+    {!isNative && import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY && <footer><a href="./">返回账号登录</a></footer>}
   </main>;
 }

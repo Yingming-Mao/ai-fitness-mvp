@@ -1,3 +1,4 @@
+import {isNative, nativeProfile} from './nativeProfile';
 import {useState} from 'react';
 import {ExternalLink, Settings} from 'lucide-react';
 import {supabase} from './supabase';
@@ -39,13 +40,13 @@ function LocalConnection() {
 }
 
 export function AccountSettings() {
-  const bridgeUrl = import.meta.env.VITE_FITNESS_BRIDGE_URL;
+  const bridgeUrl = isNative ? nativeProfile?.bridgeUrl : import.meta.env.VITE_FITNESS_BRIDGE_URL;
   const [showLocal, setShowLocal] = useState(false);
   return <details className="account-settings" onToggle={event => { if (!event.currentTarget.open) setShowLocal(false); }}>
     <summary><Settings size={16} aria-hidden="true"/>账号设置</summary>
     {bridgeUrl && <a href={bridgeUrl} target="_blank" rel="noopener noreferrer">ChatGPT 授权管理<ExternalLink size={15} aria-hidden="true"/></a>}
     <button className="local-toggle" aria-expanded={showLocal} onClick={() => setShowLocal(!showLocal)}>本地 MCP 连接</button>
     {showLocal && <LocalConnection/>}
-    <a href="./update.html">检查应用更新</a>
+    {!isNative && <a href="./update.html">检查应用更新</a>}
   </details>;
 }

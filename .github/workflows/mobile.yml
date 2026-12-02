@@ -1,0 +1,110 @@
+name: Build and test the mobile apps
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  MAESTRO_CLI_NO_ANALYTICS: '1'
+  MAESTRO_DRIVER_STARTUP_TIMEOUT: '180000'
+
+jobs:
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci && npm run build && npx cap sync ios
+      - name: Boot an available iPhone simulator
+        run: |
+          simulator=$(xcrun simctl list devices available -j | jq -er '
+            [.devices | to_entries[] | select(.key | contains("SimRuntime.iOS-")) |
+            .value[] | select(.isAvailable and (.name | startswith("iPhone")))] | last | .udid')
+          xcrun simctl bootstatus "$simulator" -b
+          echo "SIMULATOR_UDID=$simulator" >> "$GITHUB_ENV"
+      - name: Build and install the simulator app
+        run: |
+          xcodebuild -quiet -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -destination "id=$SIMULATOR_UDID" -derivedDataPath "$RUNNER_TEMP/fitness-build" build
+          app="$RUNNER_TEMP/fitness-build/Build/Products/Debug-iphonesimulator/App.app"
+          xcrun simctl install "$SIMULATOR_UDID" "$app"
+          mkdir -p "$RUNNER_TEMP/fitness-ios/evidence"
+          ditto -c -k --keepParent "$app" "$RUNNER_TEMP/fitness-ios/AI-Fitness-Simulator.zip"
+      - name: Build the unsigned iPhone package
+        run: |
+          xcodebuild -quiet -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/fitness-build" CODE_SIGNING_ALLOWED=NO build
+          app="$RUNNER_TEMP/fitness-build/Build/Products/Release-iphoneos/App.app"
+          test -f "$app/public/index.html"
+          mkdir -p "$RUNNER_TEMP/fitness-ipa/Payload"
+          ditto "$app" "$RUNNER_TEMP/fitness-ipa/Payload/App.app"
+          ditto -c -k --keepParent "$RUNNER_TEMP/fitness-ipa/Payload" "$RUNNER_TEMP/fitness-ios/AI-Fitness-unsigned.ipa"
+      - name: Install Maestro
+        run: bash scripts/mobile/install-maestro.sh
+      - name: Record and reopen a workout on iPhone
+        run: |
+          maestro test --device "$SIMULATOR_UDID" --format junit --output "$RUNNER_TEMP/fitness-ios/workout.xml" \
+            --test-output-dir "$RUNNER_TEMP/fitness-ios/evidence" tests/mobile/workout.yaml
+      - name: Upload iOS packages and device evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: AI-Fitness-iOS
+          path: |
+            ${{ runner.temp }}/fitness-ios/*.zip
+            ${{ runner.temp }}/fitness-ios/*.ipa
+            ${{ runner.temp }}/fitness-ios/*.xml
+            ${{ runner.temp }}/fitness-ios/evidence/**/*.png
+          if-no-files-found: error
+
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - run: npm ci && npm run build && npx cap sync android
+      - name: Assemble the installable debug APK
+        working-directory: android
+        run: |
+          ./gradlew --no-daemon --console=plain :app:assembleDebug
+          mkdir -p "$RUNNER_TEMP/fitness-android/evidence"
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/fitness-android/AI-Fitness-debug.apk"
+      - name: Install Maestro
+        run: bash scripts/mobile/install-maestro.sh
+      - name: Enable emulator acceleration
+        run: sudo chmod a+rw /dev/kvm
+      - name: Record and reopen a workout on Android
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            adb install -r "$RUNNER_TEMP/fitness-android/AI-Fitness-debug.apk"
+            maestro test --format junit --output "$RUNNER_TEMP/fitness-android/workout.xml" --test-output-dir "$RUNNER_TEMP/fitness-android/evidence" tests/mobile/workout.yaml
+      - name: Upload APK and device evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: AI-Fitness-Android
+          path: |
+            ${{ runner.temp }}/fitness-android/*.apk
+            ${{ runner.temp }}/fitness-android/*.xml
+            ${{ runner.temp }}/fitness-android/evidence/**/*.png
+          if-no-files-found: error
