@@ -1,0 +1,17 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>训练日志更新</title>
+<style>body{font:16px system-ui;background:#f6f7f9;color:#172026;margin:40px auto;padding:20px;max-width:480px}h1{font-size:24px}button,a{display:inline-block;padding:12px 16px;border-radius:6px;border:0;background:#176e61;color:white;text-decoration:none;font:inherit}p{line-height:1.6}</style>
+<h1>训练日志更新</h1><p id="status" role="status">准备获取最新版本。已保存的训练记录和登录状态不会被清除；尚未点击保存的输入不会保留。</p><button id="update">更新并返回</button><p><a href="/">暂不更新</a></p>
+<script>
+document.getElementById('update').onclick=async function(){
+ this.disabled=true;const status=document.getElementById('status');status.textContent='正在检查最新版本…';
+ try{
+  if(!navigator.onLine)throw new Error('请联网后重试');
+  if('serviceWorker' in navigator){
+   const r=await navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'});await r.update();
+   const worker=r.installing||r.waiting;
+   if(worker){await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error('更新超时，请稍后重试')),25000);const check=()=>{if(worker.state==='installed')worker.postMessage({type:'SKIP_WAITING'});if(worker.state==='activated'){clearTimeout(timer);resolve()}if(worker.state==='redundant'){clearTimeout(timer);reject(new Error('更新失败，请重试'))}};worker.addEventListener('statechange',check);check()})}
+  }
+  location.replace('/?updated='+Date.now());
+ }catch(error){status.textContent=error.message||'更新失败，请重试';this.disabled=false}
+};
+</script></html>

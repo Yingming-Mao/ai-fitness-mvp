@@ -1,0 +1,24 @@
+*{letter-spacing:0}
+.training-history>header button{display:flex;align-items:center;gap:6px}.training-history h3{font-size:14px;margin:22px 0 10px;color:#667085}.session-record{border-block:1px solid #dce2e5;padding:12px 0}.session-record>summary{min-height:44px;cursor:pointer;overflow-wrap:anywhere}.session-record>summary span{display:block;font-size:12px;color:#667085;margin:6px 0 0 18px}.exercise-record{margin:10px 0 10px 12px;border-top:1px solid #eee;padding:10px 0}.exercise-record>summary{min-height:44px;cursor:pointer;font-weight:600}.set-record{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid #eee;font-size:13px}.set-record>div{display:flex;flex-shrink:0;gap:4px}.set-record button{padding:10px}.set-record>span{overflow-wrap:anywhere}
+.activity-history>header>button{display:flex;align-items:center;gap:6px;font-size:13px}.custom-exercise{border-top:1px solid #dce2e5;padding-top:12px;margin-top:12px}.plan-dialog input[type=datetime-local]{min-width:0;max-width:100%}
+.shell .plan-dialog form button{width:auto;background:#e9ecef;color:#202732;flex-shrink:0}.shell .plan-dialog form .primary{width:100%;background:#176e61;color:white}.plan-dialog>form>header{gap:12px;align-items:center}.plan-dialog>form>header h2{margin:0;font-size:20px}.plan-dialog>form>header button{width:44px;height:44px;padding:12px}.plan-dialog input[type=date]{min-width:0;max-width:100%}
+.plan-actions{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.plan-actions button{display:flex;align-items:center;gap:6px;font-size:13px;padding:10px}.plan-dialog{width:min(560px,calc(100% - 24px));max-height:90dvh;margin:auto;padding:20px;border:1px solid #dce2e5;border-radius:8px;background:#fff;color:#172026}.plan-dialog::backdrop{background:#0007}.plan-dialog fieldset{border:0;margin:0;padding:0;min-width:0}.plan-dialog h3{font-size:16px;overflow-wrap:anywhere}.plan-dialog textarea{display:block;width:100%;min-height:80px;border:1px solid #d9dde5;border-radius:6px;font:inherit;padding:10px;margin:8px 0}.exercise-editor{border-top:1px solid #dce2e5;margin-top:16px;padding-top:8px}.exercise-editor header{flex-wrap:wrap;gap:6px}.editor-tools{display:flex;gap:4px}.editor-tools button{padding:10px}.target-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.target-grid input{min-width:0}.add-exercise{display:flex;align-items:center;gap:10px}.add-exercise select{margin:12px 0}.plan-dialog header button{display:flex;align-items:center}.plan-dialog .notice{overflow-wrap:anywhere}
+.counter input{min-width:0;text-align:center;margin:0;padding:8px 0;border:0;font-weight:700;font-variant-numeric:tabular-nums}.plan-picker{padding:16px 0}.plan-picker .history span{font-size:13px;color:#667085}
+.account-settings{font-size:13px;color:#667085;min-width:0}
+.account-settings summary{display:flex;align-items:center;gap:7px;min-height:44px;cursor:pointer;list-style:none}
+.account-settings summary::-webkit-details-marker{display:none}
+.account-settings a{display:flex;align-items:center;gap:8px;min-height:44px;color:#176e61;text-decoration:none;overflow-wrap:anywhere}
+.account-settings a:focus-visible,.account-settings summary:focus-visible{outline:2px solid #176e61;outline-offset:3px}
+footer{align-items:flex-start}
+.activity-history{margin-top:28px;border-top:1px solid #dce2e5;padding-top:12px}.activity-row{padding:16px 0;border-bottom:1px solid #dce2e5}.activity-heading{display:flex;align-items:center;gap:8px;color:#176e61}.activity-heading time{margin-left:auto;font-size:12px;color:#667085}.activity-metrics{display:flex;flex-wrap:wrap;gap:8px 16px;margin:12px 0;font-size:14px}.activity-row p{overflow-wrap:anywhere}.activity-row small{font-weight:400;overflow-wrap:anywhere}.update-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid #b7d8d0;padding:12px 0;font-size:14px}.update-banner a{display:flex;align-items:center;gap:6px;color:#176e61;min-height:44px}
+.shell{padding-top:max(24px,env(safe-area-inset-top));padding-bottom:max(80px,env(safe-area-inset-bottom))}
+h1,h2,small{letter-spacing:0}
+.panel{border-radius:0;box-shadow:none;border:0;border-top:1px solid #e8ebef;border-bottom:1px solid #e8ebef}
+button,input,select,.last{border-radius:8px}
+input,select{font-size:16px}
+button{touch-action:manipulation;min-height:44px}
+.progress button{min-height:24px;border-top:9px solid #f6f7f9;border-bottom:9px solid #f6f7f9;border-radius:0}
+.two{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.counter{gap:2px}.counter button{padding:8px;flex-shrink:0}.counter b{font-size:24px;min-width:0;overflow-wrap:anywhere}
+.history{flex-wrap:wrap}.history>div{min-width:0}.notice{overflow-wrap:anywhere}
+@media(max-width:360px){.shell{padding-left:12px;padding-right:12px}.panel{padding:16px 8px}.nav button{padding:12px 6px}}

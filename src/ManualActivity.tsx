@@ -1,0 +1,17 @@
+import {useEffect,useRef,useState} from 'react';
+import {Save,X} from 'lucide-react';
+import {supabase} from './supabase';
+export function ManualActivity({onClose,onSaved}:{onClose:()=>void;onSaved:()=>void}){
+ const dialog=useRef<HTMLDialogElement>(null),lock=useRef(false),id=useRef(crypto.randomUUID());
+ const [type,setType]=useState('swimming'),[date,setDate]=useState(()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)}),[minutes,setMinutes]=useState('30'),[distance,setDistance]=useState(''),[heart,setHeart]=useState(''),[energy,setEnergy]=useState(''),[rpe,setRpe]=useState(''),[notes,setNotes]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[dirty,setDirty]=useState(false);
+ useEffect(()=>{dialog.current?.showModal()},[]);
+ const close=()=>{if(!busy&&(!dirty||confirm('放弃尚未保存的运动记录？')))onClose()};
+ async function save(e:React.FormEvent){e.preventDefault();if(lock.current)return;setError('');if(!navigator.onLine){setError('请联网后保存，当前内容仍保留');return}lock.current=true;setBusy(true);try{const started=new Date(date);if(!Number.isFinite(started.getTime())||started.getTime()>Date.now())throw new Error('请选择已发生的运动时间');const {error}=await supabase!.rpc('save_manual_activity',{p_record:{id:id.current,activity_type:type,started_at:started.toISOString(),duration_sec:Math.round(Number(minutes)*60),distance_m:distance===''?null:Number(distance),avg_heart_rate:heart===''?null:Number(heart),active_energy_kcal:energy===''?null:Number(energy),rpe:rpe===''?null:Number(rpe),notes}});if(error)throw new Error(error.message);onSaved()}catch(e){setError(String(e))}finally{lock.current=false;setBusy(false)}}
+ return <dialog ref={dialog} className="plan-dialog" aria-labelledby="manual-title" onCancel={e=>{e.preventDefault();close()}}><form onSubmit={save} onChange={()=>setDirty(true)}><header><h2 id="manual-title">补记运动</h2><button type="button" title="关闭记录" aria-label="关闭记录" disabled={busy} onClick={close}><X size={20}/></button></header><fieldset disabled={busy}>
+ <label>运动类型<select aria-label="运动类型" value={type} onChange={e=>setType(e.target.value)}>{Object.entries({swimming:'游泳',cycling:'骑行',running:'跑步',walking:'步行',rowing:'划船',elliptical:'椭圆机',other:'其他运动'}).map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>
+ <label>开始时间（当地时间）<input aria-label="运动开始时间" type="datetime-local" required value={date} onChange={e=>setDate(e.target.value)}/></label>
+ <label>时长（分钟）<input aria-label="运动时长" type="number" required min="0.1" max="10080" step="0.1" value={minutes} onChange={e=>setMinutes(e.target.value)}/></label>
+ <label>距离（米，可选）<input aria-label="运动距离" type="number" min="0" max="1000000" step="0.1" value={distance} onChange={e=>setDistance(e.target.value)}/></label>
+ <details><summary>更多指标</summary><label>平均心率<input type="number" min="20" max="250" value={heart} onChange={e=>setHeart(e.target.value)}/></label><label>活动能量 kcal<input type="number" min="0" max="100000" step="0.1" value={energy} onChange={e=>setEnergy(e.target.value)}/></label><label>主观强度 RPE<select value={rpe} onChange={e=>setRpe(e.target.value)}><option value="">不记录</option>{Array.from({length:10},(_,i)=><option key={i} value={i+1}>{i+1}</option>)}</select></label></details>
+ <label>备注<textarea maxLength={2000} value={notes} onChange={e=>setNotes(e.target.value)}/></label></fieldset><p role="alert">{error}</p><button className="primary" disabled={busy}><Save size={18}/>{busy?'正在保存…':'保存运动记录'}</button></form></dialog>;
+}
