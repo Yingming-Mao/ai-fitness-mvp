@@ -19,6 +19,8 @@ test('mobile save, history, offline reload and reconnect retry (mock Supabase)',
  },{user});
  await page.exposeFunction('mockSupabase',(url:string,method:string,body:string)=>{
   if(url.includes('/auth/'))return user;
+  if(url.includes('issue_fitness_agent_token'))return 'a'.repeat(64);
+  if(url.includes('revoke_fitness_agent_token'))return null;
   if(url.includes('create_personal_exercise')){const e={...JSON.parse(body).p_payload,id:'custom_qa'};catalog.push(e);return e}
   if(url.includes('save_manual_activity')){const row={...JSON.parse(body).p_record,source:'user_reported',source_detail:'手机手动记录'};activities.unshift(row);return row}
   if(url.includes('/activities'))return activities;
@@ -42,6 +44,14 @@ test('mobile save, history, offline reload and reconnect retry (mock Supabase)',
  await expect(page.getByRole('button',{name:'生成连接码'})).toHaveCount(0);
  await page.locator('.account-settings summary').click();
  await expect(page.getByRole('link',{name:'ChatGPT 授权管理'})).toHaveAttribute('href','https://fitness-bridge.example.com');
+ await page.getByRole('button',{name:'本地 MCP 连接'}).click();
+ await page.getByRole('button',{name:'生成新连接码'}).click();
+ await expect(page.getByLabel('本地连接码',{exact:true})).toHaveValue('a'.repeat(64));
+ await page.getByRole('button',{name:'本地 MCP 连接'}).click();
+ await expect(page.getByLabel('本地连接码',{exact:true})).toHaveCount(0);
+ await page.getByRole('button',{name:'本地 MCP 连接'}).click();
+ await page.getByRole('button',{name:'撤销连接码'}).click();
+ await expect(page.getByText('旧连接码已撤销。')).toBeVisible();
  await page.locator('.account-settings summary').click();
  await page.screenshot({path:'test-results/plan-picker.png',fullPage:true});
  await page.getByRole('button',{name:'新建计划',exact:true}).click();

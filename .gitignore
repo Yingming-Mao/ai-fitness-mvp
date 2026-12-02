@@ -16,3 +16,5 @@ dist
 *.sqlite
 *.sqlite-*
 next-env.d.ts
+
+/fitness-setup.sql

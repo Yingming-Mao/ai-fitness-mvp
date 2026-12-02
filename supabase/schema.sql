@@ -1,5 +1,6 @@
 -- Run in Supabase SQL editor. Single account MVP, but every row is authenticated and RLS-scoped.
-create extension if not exists pgcrypto;
+create schema if not exists extensions;
+create extension if not exists pgcrypto with schema extensions;
 create table if not exists public.exercises (
   id text primary key,
   name text not null,

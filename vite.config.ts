@@ -5,5 +5,5 @@ export default defineConfig(({mode})=>{
  let role='';
  try{role=JSON.parse(Buffer.from(key.split('.')[1]||'','base64url').toString()).role}catch{}
  if(key.startsWith('sb_secret_')||role==='service_role')throw new Error('Private Supabase keys must never be included in browser builds.');
- return {};
+ return {base:'./'};
 });

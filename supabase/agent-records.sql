@@ -4,9 +4,10 @@ do $$ declare definition text;begin
  definition=pg_get_functiondef('public.edit_training_record(text,jsonb)'::regprocedure);
  definition=replace(definition,'edit_training_record(p_action text, p_data jsonb)','edit_training_record_scoped(p_action text, p_data jsonb, p_token text)');
  definition=replace(definition,'uid uuid=auth.uid();','uid uuid;');
- definition=replace(definition,'if uid is null then', 'select user_id into uid from public.fitness_agent_tokens where token_hash=encode(extensions.digest(p_token,''sha256''),''hex'') and expires_at>now(); if uid is null then');
+ definition=replace(definition,'if uid is null then', 'select user_id into uid from public.fitness_agent_tokens where token_hash=encode(digest(p_token,''sha256''),''hex'') and expires_at>now(); if uid is null then');
  execute definition;
 end $$;
+alter function public.edit_training_record_scoped(text,jsonb,text) set search_path=public,extensions;
 revoke all on function public.edit_training_record_scoped(text,jsonb,text) from public,anon,authenticated;
 create table if not exists public.record_requests(
  user_id uuid not null references auth.users(id) on delete cascade,

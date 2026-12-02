@@ -4,4 +4,4 @@ const files=(await readdir('dist',{recursive:true})).filter(file=>/\.(js|css|htm
 const hash=createHash('sha256');
 for(const file of files)hash.update(await readFile(`dist/${file}`));
 const template=await readFile('public/sw.js','utf8');
-await writeFile('dist/sw.js',template.replace('__VERSION__',hash.update(template).digest('hex').slice(0,12)).replace("/* PRECACHE */ ['/']",JSON.stringify(['/',...files.map(file=>`/${file}`)])));
+await writeFile('dist/sw.js',template.replace('__VERSION__',hash.update(template).digest('hex').slice(0,12)).replace("/* PRECACHE */ ['./']",JSON.stringify(['./',...files.map(file=>`./${file}`)])));

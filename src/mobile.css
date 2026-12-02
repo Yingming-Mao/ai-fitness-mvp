@@ -22,3 +22,7 @@ button{touch-action:manipulation;min-height:44px}
 .counter{gap:2px}.counter button{padding:8px;flex-shrink:0}.counter b{font-size:24px;min-width:0;overflow-wrap:anywhere}
 .history{flex-wrap:wrap}.history>div{min-width:0}.notice{overflow-wrap:anywhere}
 @media(max-width:360px){.shell{padding-left:12px;padding-right:12px}.panel{padding:16px 8px}.nav button{padding:12px 6px}}
+.account-settings .local-toggle,.local-connection button{color:#176e61;padding:8px 0;text-align:left}
+.local-connection{max-width:32ch;line-height:1.6;overflow-wrap:anywhere}
+.local-connection button+button{margin-inline-start:14px}
+.local-connection input{display:block;min-width:0;width:100%}

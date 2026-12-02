@@ -1,25 +1,58 @@
-# AI Fitness
+# AI Fitness · 让 AI 读懂你练了什么
 
-用于制定训练计划、记录力量训练和有氧运动的手机端 PWA。支持离线暂存训练组，以及通过本地 MCP 服务读取训练历史和管理计划。
+计划写着「器械推胸 2 组，每组 10 次」。第一组实际做了 8 次，就结束了这次训练。下次找 AI 商量要不要加重量，它该看到哪组数据？
 
-## 本地运行
+AI Fitness 把训练目标和每一组的实际完成量分别记下来。你在健身房点一下就能存一组，练完可以把记录交给 AI 复盘。项目开放了网页端、数据库和 AI 工具接口。
 
-1. 创建一个 Supabase 项目并开通 Email OTP 登录。依次执行 `supabase/` 下的 `schema.sql`、`plans.sql`、`activities.sql`、`plan-editor.sql`、`record-editor.sql`、`agent-records.sql` 和 `custom-exercises.sql`。
-2. 复制 `.env.example` 为 `.env.local`，填入自己的 Supabase URL 和 publishable key。将应用地址加入 Supabase 的认证重定向配置。
-3. 使用 Node.js 22.9 或更新版本运行 `npm ci`、`npm run dev`。生产构建运行 `npm run build`，静态输出位于 `dist/`。
+**[打开免登录体验 →](https://yingming-mao.github.io/ai-fitness-mvp/?demo=1)**　·　[部署自己的训练日志](docs/self-host.md)　·　[连接 ChatGPT](fitness-plugin/README.md)
 
-## ChatGPT 云端管理
+![训练日志的三个实际界面：示例计划、填写一组的重量和次数、生成供 AI 复盘的文本](docs/demo-overview.png)
 
-通过云端桥接关联训练账号后，ChatGPT 可以直接查询训练、管理计划和补记记录。桥接服务提供授权页面及远程 MCP 入口，部署时需要配置经过验证的身份网关。参见 [云端桥接部署说明](fitness-plugin/README.md)。
+## 一分钟体验
 
-## 本地 MCP
+1. 打开「全身力量 A」，点 **开始训练**。把器械推胸的实际次数从 10 改成 8，也可以选填主观用力程度（RPE）。
+2. 点 **完成这一组 → 结束训练**。记录页会显示刚才那一组，以及你实际输入的重量和次数。
+3. 点 **生成复盘文本 → 复制文本**，贴进你常用的 AI 对话。试着问它「哪些动作有实际记录？如果要调整下次计划，你还需要问我什么？」
 
-登录自己的应用后，可通过 Supabase SQL RPC `issue_fitness_agent_token` 创建当前用户的连接码。使用已登录用户的会话调用，随后运行 `npm run fitness:connect` 并按提示输入连接码。本地 MCP 客户端以项目目录为工作目录启动 `npm run mcp`。连接码可通过 `revoke_fitness_agent_token` 撤销。
+电脑和手机浏览器都能体验。示例计划和体验记录保存在当前浏览器，清除网站数据会删除这份记录。免登录版无需数据库、模型密钥或 ChatGPT 插件。
 
-`VITE_FITNESS_BRIDGE_URL` 可选，用于添加自托管的 ChatGPT 授权页面链接。将其设为已部署桥接服务的 HTTPS 地址。
+## 我想用这个项目说明什么
 
-## 验证
+我理解的 AI 原生编程，可以从一个小问题开始。**同一条训练记录，人能在界面里核对，AI 也能通过有权限的工具读到吗？** 这个项目里有三个具体的设计决定。
 
-运行 `npm test` 检查离线队列和数据库规则。浏览器测试使用模拟 Supabase，运行 `npx playwright install chromium` 后执行 `npx playwright test`。
+- **保留当时的目标。** 开练时保存计划快照。即使以后重新编排，复盘当时那次训练仍然有依据。
+- **只记实际发生的事。** 每完成一组，才写入重量、次数或时长。断网时先存在设备上，恢复后按同一个事件编号同步，重试不会多出一组。
+- **给 AI 可核对的操作。** 工具可以读训练历史、创建计划草稿，再单独发布。你可以先让 AI 列出草稿，确认之后再发布，然后回到训练日志里核对结果。
 
-本项目使用 MIT 许可证。
+## 想怎么用？
+
+| 我想做的事 | 从哪里开始 | 需要什么 |
+| --- | --- | --- |
+| 先记一组，再把实际数据交给 AI | [打开体验版](https://yingming-mao.github.io/ai-fitness-mvp/?demo=1) | 一个浏览器。粘贴复盘文本时使用自己的 AI 对话 |
+| 长期记力量训练和有氧运动，跨设备同步 | [自托管训练日志](docs/self-host.md) | 静态网页托管、自己的 Supabase 项目和邮件登录 |
+| 让本地 AI 客户端读历史、管理计划 | [本地 MCP 连接](docs/self-host.md#连接本地-ai-客户端) | 上一行的训练账号、Node.js 和支持 stdio MCP 的客户端 |
+| 在 ChatGPT 对话中直接管理训练 | [云端桥接与安装](fitness-plugin/README.md) | 可从公网访问的 HTTPS 桥接、身份认证，以及支持自定义 MCP 的 ChatGPT 账号或工作区 |
+
+公开体验页的运行成本只有静态托管，体验过程不会调用模型 API。同步版和桥接版可以分开部署，用到哪一部分再配置相应服务。当前面向读者的入口是上面的体验页，ChatGPT 直连提供自托管安装路径。
+
+## 本地开发
+
+使用 Node.js 24 LTS。在终端运行以下命令，打开 Vite 打印的网址即可试用。
+
+```sh
+git clone https://github.com/Yingming-Mao/ai-fitness-mvp.git
+cd ai-fitness-mvp
+npm ci
+npm run dev
+```
+
+`npm run build` 生成可静态托管的 `dist/`。`npm test` 检查离线队列和数据库规则。要运行移动端浏览器测试，请执行以下命令。测试使用合成数据，覆盖离线重开、重新联网、计划编辑和复盘导出。
+
+```sh
+npx playwright install webkit
+npx playwright test
+```
+
+如果你在健身房试了它，我想听你说说哪一下点击打断了训练，以及你希望 AI 在下次给建议前先查哪条记录。欢迎带一个具体例子来讨论。[提交反馈](https://github.com/Yingming-Mao/ai-fitness-mvp/issues)
+
+[MIT 许可证](LICENSE)
