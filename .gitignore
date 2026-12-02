@@ -11,3 +11,8 @@ dist
 .DS_Store
 .env*
 !.env.example
+
+.next/
+*.sqlite
+*.sqlite-*
+next-env.d.ts
