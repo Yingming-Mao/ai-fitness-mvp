@@ -41,7 +41,7 @@ xcrun simctl launch booted io.github.yingmingmao.aifitness
 {
   "supabaseUrl": "https://YOUR_PROJECT.supabase.co",
   "publishableKey": "sb_publishable_YOUR_PUBLIC_KEY",
-  "bridgeUrl": "https://YOUR_BRIDGE.example/authorize"
+  "bridgeUrl": "https://YOUR_BRIDGE.example/"
 }
 ```
 
