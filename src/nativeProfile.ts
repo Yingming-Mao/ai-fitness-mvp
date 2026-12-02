@@ -44,7 +44,7 @@ function readProfile(): TrainingProfile | null {
     const saved = localStorage.getItem(profileKey);
     return parseProfile(saved ? JSON.parse(saved) : {
       supabaseUrl:import.meta.env.VITE_SUPABASE_URL,
-      publishableKey:import.meta.env.VITE_SUPABASE_ANON_KEY || import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+      publishableKey:import.meta.env.VITE_SUPABASE_ANON_KEY,
       bridgeUrl:import.meta.env.VITE_FITNESS_BRIDGE_URL,
       nativeRedirect:import.meta.env.VITE_FITNESS_NATIVE_REDIRECT === 'true',
     });

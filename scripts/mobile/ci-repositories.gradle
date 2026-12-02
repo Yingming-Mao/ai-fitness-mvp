@@ -1,0 +1,6 @@
+// GitHub's shared runner IPs can exceed Maven Central's download limit.
+gradle.beforeProject { project ->
+    def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+    project.buildscript.repositories.maven { url = mirror }
+    project.repositories.maven { url = mirror }
+}

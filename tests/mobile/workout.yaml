@@ -3,7 +3,10 @@ name: Complete a workout and reopen the saved result
 ---
 - launchApp:
     clearState: true
-- assertVisible: "云端账号"
+- tapOn: "云端账号"
+- assertVisible: "连接训练服务"
+- takeScreenshot: cloud-setup
+- tapOn: "本机训练"
 - scrollUntilVisible:
     element: "开始训练"
     direction: DOWN

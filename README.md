@@ -4,7 +4,7 @@
 
 在 AI Fitness 里，开练时保存计划，每完成一组再记录实绩。训练账号在 ChatGPT 里关联好后，你可以直接问它上次推胸练了几次。ChatGPT 通过 `get_training_history` 读取当时的计划快照与实际组记录，也能按你的要求起草和发布下一次的计划。
 
-**[在 ChatGPT 里连接训练账号 →](fitness-plugin/README.md)**　·　[免登录试记一组](https://yingming-mao.github.io/ai-fitness-mvp/?demo=1)　·　[部署训练日志](docs/self-host.md)
+**[在 ChatGPT 里连接训练账号 →](fitness-plugin/README.md)**　·　[免登录试记一组](https://yingming-mao.github.io/ai-fitness-mvp/?demo=1)　·　[安装 iOS 或 Android App](docs/mobile.md)　·　[部署训练日志](docs/self-host.md)
 
 ![示例计划和记录界面，以及 get_training_history 查回的目标与实绩](docs/demo-overview.png)
 

@@ -1,6 +1,12 @@
 name: Build and test the mobile apps
 on:
   workflow_dispatch:
+    inputs:
+      platform:
+        description: Platform to build and test
+        type: choice
+        default: both
+        options: [both, android, ios]
 
 permissions:
   contents: read
@@ -11,6 +17,7 @@ env:
 
 jobs:
   ios:
+    if: inputs.platform != 'android'
     runs-on: macos-26
     timeout-minutes: 45
     steps:
@@ -63,6 +70,7 @@ jobs:
           if-no-files-found: error
 
   android:
+    if: inputs.platform != 'ios'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -80,7 +88,7 @@ jobs:
       - name: Assemble the installable debug APK
         working-directory: android
         run: |
-          ./gradlew --no-daemon --console=plain :app:assembleDebug
+          ./gradlew --no-daemon --console=plain --init-script ../scripts/mobile/ci-repositories.gradle :app:assembleDebug
           mkdir -p "$RUNNER_TEMP/fitness-android/evidence"
           cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/fitness-android/AI-Fitness-debug.apk"
       - name: Install Maestro
